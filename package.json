@@ -1,5 +1,5 @@
 {
-  "name": "frontend",
+  "name": "web-front-svelte",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -16,9 +16,12 @@
     "svelte": "^5.55.5",
     "svelte-check": "^4.4.8",
     "typescript": "~6.0.2",
-    "vite": "^8.0.12"
+    "vite": "^8.0.16"
   },
   "dependencies": {
-    "@awesome.me/webawesome": "^3.7.0"
+    "@awesome.me/webawesome": "^3.7.0",
+    "@vaadin/button": "^25.1.4",
+    "@vaadin/combo-box": "^25.1.4",
+    "@vaadin/vaadin-lumo-styles": "^25.1.4"
   }
 }

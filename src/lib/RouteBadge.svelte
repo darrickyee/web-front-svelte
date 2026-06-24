@@ -16,5 +16,7 @@
     padding: 4px;
     margin: 2px;
     align-content: center;
+    text-align: center;
+    width: 8em;
   }
 </style>

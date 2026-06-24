@@ -1,7 +1,13 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
 
-  import { type EntryData } from './assets/ts/types';
+  import {
+    type EntryData,
+    type PredictionResponseItem,
+  } from './assets/ts/types';
+
+  // import '@awesome.me/webawesome/dist/styles/themes/awesome.css';
+  import '@vaadin/vaadin-lumo-styles/lumo.css'
   import '@awesome.me/webawesome/dist/styles/webawesome.css';
   import '@awesome.me/webawesome/dist/components/button/button.js';
   import '@awesome.me/webawesome/dist/components/icon/icon.js';
@@ -10,18 +16,43 @@
   import '@awesome.me/webawesome/dist/components/tab-panel/tab-panel.js';
   import '@awesome.me/webawesome/dist/components/tab/tab.js';
   import Predictions from './lib/Predictions.svelte';
+  import EditForm from './lib/EditForm.svelte';
 
-  const PORT = $state(8001);
+  import { fade } from 'svelte/transition';
+
+  const PORT = $state(8000);
   let entries: EntryData[] = $state([]);
+
   let numEntries = $state(5);
 
   let currentGroup = $state('Default');
 
-  let groups = $derived([...new Set(entries.map(entry => entry.group))]);
+  let groups = $derived(
+    ['Default'].concat([
+      ...new Set(
+        entries.map(entry => entry.group).filter(g => g !== 'Default'),
+      ),
+    ]),
+  );
 
   let routeInput = $state('');
   let stopInput = $state('');
   let directionInput = $state(0);
+
+  async function fetchEntries() {
+    await fetch(`http://localhost:${PORT}/entries`)
+      .then(r => r.json())
+      .then(j => (entries = j));
+  }
+
+  onMount(() => {
+    fetchEntries();
+
+    const tabGroup = document.querySelector('wa-tab-group');
+    tabGroup?.addEventListener('wa-tab-show', () => {
+      fetchEntries();
+    });
+  });
 
   function handleSubmit(event: Event) {
     event.preventDefault();
@@ -31,8 +62,6 @@
       route_id: routeInput,
       direction_id: parseInt(directionInput),
     };
-
-    console.log(post_body);
 
     if (stopInput && routeInput && directionInput) {
       fetch(`http://localhost:${PORT}/entry`, {
@@ -44,41 +73,23 @@
   }
 </script>
 
-<wa-page>
-  <div slot="navigation">
-    <label for="stop-input">Select stop:</label>
-    <input
-      type="text"
-      id="stop-input"
-      onchange={handleSubmit}
-      bind:value={stopInput}
-    />
-    <label for="route-input">Select route:</label>
-    <input
-      type="text"
-      id="route-input"
-      onchange={handleSubmit}
-      bind:value={routeInput}
-    />
-    <label for="direction-input">Select direction:</label>
-    <input
-      type="text"
-      id="direction-input"
-      onchange={handleSubmit}
-      bind:value={directionInput}
-    />
-    <label for="num-input">Number of entries:</label>
-    <input type="number" id="num-input" bind:value={numEntries} />
+<wa-page class="wa-theme-awesome">
+  <div slot="header" id="header"><h3>My Awesome Web App</h3></div>
+  <div slot="navigation" id="nav-menu">
+    <EditForm></EditForm>
   </div>
-
-  <wa-tab-group>
-    <wa-tab panel="tab-1">Tab 1 </wa-tab>
-    <wa-tab panel="tab-2">Tab 2</wa-tab>
-    <wa-tab-panel name="tab-1">
-      <Predictions {currentGroup} {numEntries} {PORT} />
-    </wa-tab-panel>
-    <wa-tab-panel name="tab-2"> Content 2 </wa-tab-panel>
-    <wa-button slot="nav" tabindex="-1" appearance="plain" size="small"
+  <wa-tab-group active="tab-{currentGroup}">
+    <!-- <wa-tab panel="tab-Default">Default</wa-tab>
+    <wa-tab-panel name="tab-Default">
+      <Predictions group="Default" {entries} {numEntries} {PORT} />
+    </wa-tab-panel> -->
+    {#each groups as group}
+      <wa-tab panel="tab-{group}">{group}</wa-tab>
+      <wa-tab-panel name="tab-{group}">
+        <Predictions {group} {entries} {numEntries} {PORT} />
+      </wa-tab-panel>
+    {/each}
+    <wa-button slot="nav" tabindex="-1" appearance="plain" size="s"
       ><wa-icon name="plus" style="font-size: 1em;"></wa-icon></wa-button
     >
   </wa-tab-group>
@@ -90,6 +101,19 @@
   :root {
     --wa-font-family-body: 'Inter', Helvetica, sans-serif;
     --wa-font-family-heading: 'Inter', Helvetica, sans-serif;
+  }
+
+  wa-page {
+    --main-width: 800px;
+  }
+
+  wa-page::part(navigation) {
+    width: 320px;
+  }
+  #header {
+    border-bottom: #cccccc;
+    border-bottom-style: double;
+    justify-content: center;
   }
 
   wa-tab-group wa-button {
